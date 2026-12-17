@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>gears lathe machine apron</title>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		<link type="text/css" rel="stylesheet" href="main.css">
+	</head>
+
+	<body>
+		<fieldset id="info">
+			<span> github page : code-debug-001  /  repository : gears-lathe-machine-apron  /  made with freecad, blender, vs code, three.js </span>
+		</fieldset>
+        
+		<br><br>
+
+		<form id="optionsForm">
+    		
+			<span>lathe apron action:</span>
+
+			<input type="checkbox" id="machine_off">
+    		<label for="machine off">stop all action</label><br>
+			
+			<span> select carriage action:</span>
+
+    		<input type="checkbox" id="carriage_manual">
+    		<label for="carriage_manual">manually move the carriage</label>
+
+    		<input type="checkbox" id="carriage_auto" checked>
+    		<label for="carriage_auto">move carriage automatically by attaching to power feed</label><br>
+
+			<span> select cross slide action:</span>
+
+    		<input type="checkbox" id="cross_slide_manual" checked>
+    		<label for="cross_slide_manual">manually move the cross slide</label><br><br>
+
+    		 <button id="submitBtn">apply changes</button>
+			
+  		</form>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "./build/three.module.js",
+					"three/addons/": "./jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three';
+
+			import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+			import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+			
+			let camera, scene, renderer, controls, timer, mixer;
+
+			init();
+
+			function init() {
+
+				timer = new THREE.Timer();
+				timer.connect( document );
+
+				const container = document.createElement( 'div' );
+				document.body.appendChild( container );
+
+				camera = new THREE.PerspectiveCamera( 20, window.innerWidth / window.innerHeight, 0.25, 20 );
+				camera.position.set( 3, -4 , 4 );
+
+				scene = new THREE.Scene();
+
+				scene.background = new THREE.Color(0x222222);
+
+				scene.backgroundBlurriness = 0.35;
+
+				// model
+
+				new GLTFLoader()
+					.setPath( './' )
+					.load( 'gears_lathe_machine_apron_blender_export.glb', function ( gltf ) {
+
+					mixer = new THREE.AnimationMixer( gltf.scene );
+
+    				const form = document.getElementById('optionsForm');
+
+ 					const checkboxLatheOff = document.getElementById("machine_off");
+					const checkboxCarriageManual = document.getElementById("carriage_manual");
+					const checkboxCarriageAuto = document.getElementById("carriage_auto");
+					const checkboxCrossSlide = document.getElementById("cross_slide_manual");
+
+                    if (checkboxCarriageAuto.checked && checkboxCrossSlide.checked) {
+                        mixer.clipAction( gltf.animations[ 0 ] ).play();
+						mixer.clipAction( gltf.animations[ 2 ] ).play();
+                    }
+
+  					form.addEventListener('submit', function(event) {
+    
+					event.preventDefault();
+
+					if (checkboxLatheOff.checked) {
+
+  						document.getElementById('carriage_manual').disabled = true;
+						document.getElementById('carriage_auto').disabled = true;
+						document.getElementById('cross_slide_manual').disabled = true;
+                        document.getElementById('carriage_manual').checked = false;
+						document.getElementById('carriage_auto').checked = false;
+                        document.getElementById('cross_slide_manual').checked = false;
+                        
+                        mixer.clipAction( gltf.animations[ 0 ] ).stop();
+                        mixer.clipAction( gltf.animations[ 1 ] ).stop();
+                        mixer.clipAction( gltf.animations[ 2 ] ).stop();
+                        mixer.clipAction( gltf.animations[ 3 ] ).stop();
+                        mixer.clipAction( gltf.animations[ 4 ] ).stop();
+                        mixer.clipAction( gltf.animations[ 5 ] ).stop();
+                        mixer.clipAction( gltf.animations[ 6 ] ).stop();
+
+					} else if(!checkboxLatheOff.checked) {
+
+  						document.getElementById('carriage_manual').disabled = false;
+						document.getElementById('carriage_auto').disabled = false;
+						document.getElementById('cross_slide_manual').disabled = false;
+					}
+					
+					if (checkboxCarriageAuto.checked && checkboxCarriageManual.checked){
+
+						document.getElementById('carriage_manual').checked = false;
+						document.getElementById('carriage_auto').checked = false;
+					
+					} 
+					
+					if (checkboxCarriageAuto.checked && !checkboxCrossSlide.checked){
+
+						mixer.clipAction( gltf.animations[ 0 ] ).play();
+					
+					} else if (checkboxCarriageManual.checked && !checkboxCrossSlide.checked){
+
+                        mixer.clipAction( gltf.animations[ 2 ] ).stop();
+
+						mixer.clipAction( gltf.animations[ 1 ] ).play();
+					
+					} else if (checkboxCrossSlide.checked && !checkboxCarriageManual.checked && !checkboxCarriageAuto.checked){
+
+                        mixer.clipAction( gltf.animations[ 0 ] ).stop();
+						mixer.clipAction( gltf.animations[ 1 ] ).stop();
+                        
+                        mixer.clipAction( gltf.animations[ 2 ] ).play();
+					
+					} else if (checkboxCarriageAuto.checked && checkboxCrossSlide.checked && !checkboxCarriageManual.checked){
+
+                        mixer.clipAction( gltf.animations[ 1 ] ).stop();
+
+                        mixer.clipAction( gltf.animations[ 0 ] ).play();
+						mixer.clipAction( gltf.animations[ 2 ] ).play();
+					
+					} else if (checkboxCarriageManual.checked && checkboxCrossSlide.checked && !checkboxCarriageAuto.checked){
+
+                        mixer.clipAction( gltf.animations[ 0 ] ).stop();
+                        
+                        mixer.clipAction( gltf.animations[ 1 ] ).play();
+						mixer.clipAction( gltf.animations[ 2 ] ).play();
+					
+					}
+
+                    scene.add( gltf.scene );
+
+					});
+
+					scene.add( gltf.scene );
+
+							} );
+
+
+				renderer = new THREE.WebGLRenderer( { antialias: true } );
+				renderer.setPixelRatio( window.devicePixelRatio );
+				renderer.setSize( window.innerWidth, window.innerHeight );
+				renderer.setAnimationLoop( animate );
+				renderer.toneMapping = THREE.ACESFilmicToneMapping;
+				renderer.toneMappingExposure = 1;
+				container.appendChild( renderer.domElement );
+				
+				const ambientLight = new THREE.AmbientLight(0xffffff, 1.7); // color, intensity
+				scene.add(ambientLight);
+
+				const directionalLight = new THREE.DirectionalLight(0xffffff, 2);
+				directionalLight.position.set(5, 10, 7.5); // x, y, z
+				scene.add(directionalLight);
+
+				controls = new OrbitControls( camera, renderer.domElement );
+				controls.autoRotate = false;
+				controls.autoRotateSpeed = - 0.75;
+				controls.enableDamping = true;
+				controls.minDistance = 0.5;
+				controls.maxDistance = 1;
+				controls.target.set( 0, 0.1, 0 );
+				controls.update();
+
+				window.addEventListener( 'resize', onWindowResize );
+
+			}
+
+			function onWindowResize() {
+
+				camera.aspect = window.innerWidth / window.innerHeight;
+				camera.updateProjectionMatrix();
+
+				renderer.setSize( window.innerWidth, window.innerHeight );
+
+			}
+
+			//
+
+			function animate() {
+
+				timer.update();
+
+				if ( mixer ) mixer.update( timer.getDelta() );
+
+				controls.update();
+
+				renderer.render( scene, camera );
+
+			}
+
+		</script>
+
+	</body>
+</html>
